@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SILENT SYNERGY // PORT DISCOVERY</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="logo">s</div>
+        <h1>SILENT SYNERGY // <span class="gold">PORT DISCOVERY</span></h1>
+        
+        <div class="input-row">
+            <input type="text" id="target_ip" placeholder="192.168.80.1">
+            <button onclick="startScan()" id="scanBtn">EXECUTE SCAN</button>
+        </div>
+        
+        <p id="loader" class="hidden">ANALYZING NETWORK...</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>PORT</th>
+                    <th>STATUS</th>
+                    <th>PROTOCOL</th>
+                </tr>
+            </thead>
+            <tbody id="resultsBody"></tbody>
+        </table>
+    </div>
+
+    <script>
+        async function startScan() {
+            const ip = document.getElementById('target_ip').value;
+            const loader = document.getElementById('loader');
+            const tableBody = document.getElementById('resultsBody');
+            
+            if(!ip) return;
+
+            tableBody.innerHTML = "";
+            loader.classList.remove('hidden');
+
+            try {
+                const response = await fetch('/scan', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({target: ip})
+                });
+                const data = await response.json();
+                
+                loader.classList.add('hidden');
+                
+                data.forEach(item => {
+                    // Check status to determine icon
+                    const icon = item.status === "Open" ? "✓" : "⊘";
+                    
+                    const row = `
+                        <tr>
+                            <td>${item.port}</td>
+                            <td>${icon}</td>
+                            <td>${item.protocol}</td> 
+                        </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            } catch (error) {
+                loader.innerHTML = "CONNECTION ERROR - CHECK PERMISSIONS";
+            }
+        }
+    </script>
+</body>
+</html>
